@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sampling vs greedy decoding</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f9f9f7;
+      color: #1a1a18;
+      margin: 0;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body { background: #1a1a18; color: #e8e6de; }
+      .card { background: #242422; border-color: #3a3a36; }
+      .node-gray { fill: #2e2e2c; stroke: #4a4a46; }
+      .node-teal { fill: #083d2e; stroke: #0f6e56; }
+      .node-amber { fill: #3d2a08; stroke: #854f0b; }
+      .label-gray { fill: #b4b2a9; }
+      .label-teal { fill: #9fe1cb; }
+      .label-amber { fill: #fac775; }
+      .sub-teal { fill: #5dcaa5; }
+      .sub-amber { fill: #ef9f27; }
+      .connector { stroke: #5a5a56; }
+      .prob-bar-bg { fill: #2e2e2c; }
+    }
+
+    @media (prefers-color-scheme: light) {
+      .node-gray { fill: #f1efe8; stroke: #888780; }
+      .node-teal { fill: #e1f5ee; stroke: #0f6e56; }
+      .node-amber { fill: #faeeda; stroke: #854f0b; }
+      .label-gray { fill: #444441; }
+      .label-teal { fill: #085041; }
+      .label-amber { fill: #633806; }
+      .sub-teal { fill: #0f6e56; }
+      .sub-amber { fill: #854f0b; }
+      .connector { stroke: #b4b2a9; }
+      .prob-bar-bg { fill: #e8e6de; }
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 500;
+      margin: 0 0 0.25rem;
+    }
+
+    p.subtitle {
+      font-size: 0.85rem;
+      opacity: 0.6;
+      margin: 0 0 1.5rem;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 1.5rem;
+      max-width: 720px;
+      width: 100%;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    svg { width: 100%; height: auto; display: block; }
+
+    .prob-bar { transition: width 0.3s; }
+
+    .output-pill {
+      font-size: 11px;
+      font-family: monospace;
+      padding: 3px 8px;
+      border-radius: 12px;
+      display: inline-block;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1.5rem;
+      font-size: 0.8rem;
+      margin-top: 1rem;
+      justify-content: center;
+      opacity: 0.75;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Sampling vs greedy decoding</h1>
+<p class="subtitle">How a language model picks the next word after "The sky is"</p>
+
+<div class="card">
+  <svg viewBox="0 0 680 370" role="img" xmlns="http://www.w3.org/2000/svg">
+    <title>Sampling vs greedy decoding diagram</title>
+    <desc>
+      From the same context, random sampling picks words by probability distribution producing varied outputs,
+      while greedy decoding always picks the highest-probability word producing the same output every time.
+    </desc>
+
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5"
+              markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke"
+              stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+
+    <!-- Context box -->
+    <rect class="node-gray" x="220" y="16" width="240" height="44" rx="8" stroke-width="0.5"/>
+    <text class="label-gray" x="340" y="43" text-anchor="middle"
+          font-size="14" font-weight="500" font-family="system-ui,sans-serif">Context: "The sky is"</text>
+
+    <!-- Arrow down -->
+    <line x1="340" y1="60" x2="340" y2="86" class="connector"
+          stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Probability bars -->
+    <text x="340" y="102" text-anchor="middle" font-size="11"
+          font-family="system-ui,sans-serif" opacity="0.5">Next word probabilities</text>
+
+    <!-- bar: blue 60% -->
+    <rect class="prob-bar-bg" x="100" y="112" width="200" height="16" rx="4"/>
+    <rect fill="#1D9E75" x="100" y="112" width="120" height="16" rx="4"/>
+    <text x="96" y="125" text-anchor="end" font-size="11"
+          font-family="monospace,monospace" opacity="0.7">"blue"</text>
+    <text x="224" y="125" font-size="11" font-family="system-ui,sans-serif" opacity="0.6"> 60%</text>
+
+    <!-- bar: dark 25% -->
+    <rect class="prob-bar-bg" x="100" y="134" width="200" height="16" rx="4"/>
+    <rect fill="#1D9E75" x="100" y="134" width="50" height="16" rx="4" opacity="0.6"/>
+    <text x="96" y="147" text-anchor="end" font-size="11"
+          font-family="monospace,monospace" opacity="0.7">"dark"</text>
+    <text x="154" y="147" font-size="11" font-family="system-ui,sans-serif" opacity="0.6"> 25%</text>
+
+    <!-- bar: grey 10% -->
+    <rect class="prob-bar-bg" x="100" y="156" width="200" height="16" rx="4"/>
+    <rect fill="#1D9E75" x="100" y="156" width="20" height="16" rx="4" opacity="0.4"/>
+    <text x="96" y="169" text-anchor="end" font-size="11"
+          font-family="monospace,monospace" opacity="0.7">"grey"</text>
+    <text x="124" y="169" font-size="11" font-family="system-ui,sans-serif" opacity="0.6"> 10%</text>
+
+    <!-- bar: red 5% -->
+    <rect class="prob-bar-bg" x="100" y="178" width="200" height="16" rx="4"/>
+    <rect fill="#1D9E75" x="100" y="178" width="10" height="16" rx="4" opacity="0.3"/>
+    <text x="96" y="191" text-anchor="end" font-size="11"
+          font-family="monospace,monospace" opacity="0.7">"red"</text>
+    <text x="114" y="191" font-size="11" font-family="system-ui,sans-serif" opacity="0.6"> 5%</text>
+
+    <!-- Divider note (right side of bars) -->
+    <text x="380" y="155" font-size="11" font-family="system-ui,sans-serif" opacity="0.4"
+          font-style="italic">two strategies →</text>
+
+    <!-- Branch left arrow (to sampling) -->
+    <path d="M340 200 L160 230" class="connector"
+          fill="none" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Branch right arrow (to greedy) -->
+    <path d="M340 200 L520 230" class="connector"
+          fill="none" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Sampling box -->
+    <rect class="node-teal" x="44" y="230" width="232" height="56" rx="8" stroke-width="0.5"/>
+    <text class="label-teal" x="160" y="252" text-anchor="middle"
+          font-size="14" font-weight="500" font-family="system-ui,sans-serif">Random sampling</text>
+    <text class="sub-teal" x="160" y="272" text-anchor="middle"
+          font-size="12" font-family="system-ui,sans-serif">pick by probability distribution</text>
+
+    <!-- Greedy box -->
+    <rect class="node-amber" x="404" y="230" width="232" height="56" rx="8" stroke-width="0.5"/>
+    <text class="label-amber" x="520" y="252" text-anchor="middle"
+          font-size="14" font-weight="500" font-family="system-ui,sans-serif">Greedy decoding</text>
+    <text class="sub-amber" x="520" y="272" text-anchor="middle"
+          font-size="12" font-family="system-ui,sans-serif">always pick the top word</text>
+
+    <!-- Sampling: 3 varied output arrows -->
+    <line x1="100" y1="286" x2="62" y2="318" class="connector" stroke-width="1" marker-end="url(#arr)"/>
+    <line x1="160" y1="286" x2="160" y2="318" class="connector" stroke-width="1" marker-end="url(#arr)"/>
+    <line x1="220" y1="286" x2="258" y2="318" class="connector" stroke-width="1" marker-end="url(#arr)"/>
+
+    <rect class="node-teal" x="28" y="318" width="68" height="28" rx="6" stroke-width="0.5"/>
+    <text class="label-teal" x="62" y="337" text-anchor="middle"
+          font-size="11" font-family="monospace,monospace">"blue"</text>
+
+    <rect class="node-teal" x="124" y="318" width="72" height="28" rx="6" stroke-width="0.5"/>
+    <text class="label-teal" x="160" y="337" text-anchor="middle"
+          font-size="11" font-family="monospace,monospace">"dark"</text>
+
+    <rect class="node-teal" x="220" y="318" width="72" height="28" rx="6" stroke-width="0.5"/>
+    <text class="label-teal" x="256" y="337" text-anchor="middle"
+          font-size="11" font-family="monospace,monospace">"grey"</text>
+
+    <!-- Sampling label -->
+    <text x="160" y="362" text-anchor="middle" font-size="11"
+          font-family="system-ui,sans-serif" opacity="0.5">varies each run</text>
+
+    <!-- Greedy: 1 fixed output arrow -->
+    <line x1="520" y1="286" x2="520" y2="318" class="connector" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <rect class="node-amber" x="428" y="318" width="184" height="28" rx="6" stroke-width="0.5"/>
+    <text class="label-amber" x="520" y="337" text-anchor="middle"
+          font-size="11" font-family="monospace,monospace">"blue" — always</text>
+
+    <!-- Greedy label -->
+    <text x="520" y="362" text-anchor="middle" font-size="11"
+          font-family="system-ui,sans-serif" opacity="0.5">same output every run</text>
+  </svg>
+
+  <div class="legend">
+    <span><span class="legend-dot" style="background:#1D9E75"></span>random sampling — diverse</span>
+    <span><span class="legend-dot" style="background:#BA7517"></span>greedy (deterministic, when given the same context) decoding — deterministic</span>
+  </div>
+</div>
+
+</body>
+</html>
