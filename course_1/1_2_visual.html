@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NLP Notebook</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --ink:#1c1917;
+  --ink2:#57534e;
+  --ink3:#a8a29e;
+  --page:#faf9f7;
+  --page2:#f5f3ef;
+  --page3:#ede9e3;
+  --rule:#e7e3dc;
+  --accent:#c2410c;
+  --accent-bg:#fff7ed;
+  --blue:#1d4ed8;
+  --blue-bg:#eff6ff;
+  --green:#166534;
+  --green-bg:#f0fdf4;
+  --serif:'Lora',Georgia,serif;
+  --mono:'JetBrains Mono',monospace;
+}
+
+html{scroll-behavior:smooth}
+
+body{
+  background:var(--page);
+  color:var(--ink);
+  font-family:var(--serif);
+  font-size:16px;
+  line-height:1.8;
+  padding:0;
+}
+
+/* animated entry */
+@keyframes fadein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.entry{animation:fadein .5s ease both}
+
+/* layout */
+.spine{
+  width:3px;
+  background:var(--accent);
+  position:fixed;
+  left:32px;
+  top:0;
+  bottom:0;
+  z-index:10;
+}
+
+.page{
+  max-width:680px;
+  margin:0 auto;
+  padding:3rem 1.5rem 6rem 1.5rem;
+}
+
+/* header */
+.notebook-header{
+  padding-bottom:2rem;
+  border-bottom:1px solid var(--rule);
+  margin-bottom:3rem;
+}
+
+.notebook-label{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.15em;
+  color:var(--ink3);
+  text-transform:uppercase;
+  margin-bottom:.75rem;
+}
+
+.notebook-title{
+  font-size:32px;
+  font-weight:500;
+  letter-spacing:-.02em;
+  line-height:1.2;
+  margin-bottom:.5rem;
+}
+
+.notebook-title em{
+  font-style:italic;
+  color:var(--accent);
+}
+
+.notebook-sub{
+  font-size:14px;
+  color:var(--ink2);
+  font-family:var(--mono);
+}
+
+/* toc */
+.toc{
+  background:var(--page2);
+  border:1px solid var(--rule);
+  border-radius:4px;
+  padding:1.25rem 1.5rem;
+  margin-bottom:3rem;
+}
+
+.toc-title{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--ink3);
+  margin-bottom:.75rem;
+}
+
+.toc-list{list-style:none}
+
+.toc-list li{
+  border-bottom:1px dotted var(--rule);
+  padding:5px 0;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:14px;
+}
+
+.toc-list li:last-child{border-bottom:none}
+
+.toc-list a{
+  color:var(--ink);
+  text-decoration:none;
+  font-style:italic;
+}
+
+.toc-list a:hover{color:var(--accent)}
+
+.toc-num{
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--ink3);
+}
+
+/* entries */
+.entry{
+  margin-bottom:3.5rem;
+  padding-bottom:3.5rem;
+  border-bottom:1px solid var(--rule);
+}
+
+.entry:last-child{border-bottom:none}
+
+.entry-header{
+  display:flex;
+  align-items:baseline;
+  gap:1rem;
+  margin-bottom:1rem;
+}
+
+.entry-num{
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--ink3);
+  flex-shrink:0;
+  min-width:24px;
+}
+
+.entry-title{
+  font-size:20px;
+  font-weight:500;
+  letter-spacing:-.01em;
+  line-height:1.3;
+}
+
+.entry-tag{
+  font-family:var(--mono);
+  font-size:10px;
+  padding:2px 8px;
+  border-radius:3px;
+  background:var(--page3);
+  color:var(--ink2);
+  letter-spacing:.05em;
+  flex-shrink:0;
+  margin-left:auto;
+}
+
+.entry-body{
+  font-size:15px;
+  line-height:1.85;
+  color:var(--ink2);
+  margin-bottom:1.25rem;
+}
+
+.entry-body p{margin-bottom:.85rem}
+.entry-body p:last-child{margin-bottom:0}
+
+/* key idea box */
+.keyidea{
+  background:var(--accent-bg);
+  border-left:3px solid var(--accent);
+  padding:.85rem 1.1rem;
+  margin:1.25rem 0;
+  font-size:14px;
+  color:var(--ink);
+  font-style:italic;
+  border-radius:0 4px 4px 0;
+}
+
+.keyidea strong{
+  font-style:normal;
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--accent);
+  display:block;
+  margin-bottom:.3rem;
+}
+
+/* code block */
+.codeblock{
+  background:var(--ink);
+  color:#e5e7eb;
+  border-radius:6px;
+  padding:1rem 1.25rem;
+  font-family:var(--mono);
+  font-size:12px;
+  line-height:1.7;
+  margin:1.25rem 0;
+  overflow-x:auto;
+}
+
+.codeblock .c{color:#6b7280}
+.codeblock .k{color:#f9a8d4}
+.codeblock .s{color:#86efac}
+.codeblock .n{color:#93c5fd}
+.codeblock .num{color:#fcd34d}
+
+/* analogy */
+.analogy{
+  background:var(--blue-bg);
+  border:1px solid #bfdbfe;
+  border-radius:4px;
+  padding:.85rem 1.1rem;
+  margin:1.25rem 0;
+  font-size:14px;
+}
+
+.analogy strong{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--blue);
+  display:block;
+  margin-bottom:.3rem;
+}
+
+/* formula */
+.formula{
+  font-family:var(--mono);
+  font-size:13px;
+  background:var(--page2);
+  border:1px solid var(--rule);
+  border-radius:4px;
+  padding:.75rem 1rem;
+  margin:1rem 0;
+  color:var(--ink);
+  display:flex;
+  align-items:center;
+  gap:.75rem;
+  flex-wrap:wrap;
+}
+
+.formula-label{
+  font-size:10px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink3);
+}
+
+/* visual slots */
+.slots{
+  display:flex;
+  gap:6px;
+  align-items:center;
+  margin:1rem 0;
+  flex-wrap:wrap;
+}
+
+.slot{
+  width:64px;
+  height:40px;
+  border:1px solid var(--rule);
+  border-radius:4px;
+  background:var(--page2);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--ink2);
+}
+
+.slot .slot-n{font-size:16px;font-weight:500;color:var(--ink);line-height:1.1}
+
+.slot-x{font-size:18px;color:var(--ink3)}
+.slot-eq{font-size:18px;color:var(--ink3)}
+
+.slot.result{
+  width:80px;
+  background:var(--accent-bg);
+  border-color:#fdba74;
+}
+
+.slot.result .slot-n{color:var(--accent)}
+
+/* pill tokens */
+.tok{
+  display:inline-block;
+  padding:1px 7px;
+  border-radius:3px;
+  font-family:var(--mono);
+  font-size:12px;
+  margin:1px;
+}
+
+.tok-ctx{background:var(--blue-bg);color:var(--blue)}
+.tok-nxt{background:var(--green-bg);color:var(--green)}
+.tok-cnt{background:var(--accent-bg);color:var(--accent)}
+
+/* window viz */
+.window-row{
+  display:flex;
+  gap:3px;
+  margin:4px 0;
+  align-items:center;
+  font-size:12px;
+  flex-wrap:wrap;
+}
+
+.w-tok{
+  padding:3px 7px;
+  border-radius:3px;
+  font-family:var(--mono);
+  font-size:11px;
+}
+
+.w-hi{background:var(--blue-bg);color:var(--blue);border:1px solid #bfdbfe}
+.w-lo{background:var(--page2);color:var(--ink3);border:1px solid var(--rule)}
+.w-arrow{color:var(--ink3);font-size:10px;margin:0 4px}
+
+/* add note UI */
+.add-note-btn{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.06em;
+  padding:7px 14px;
+  border:1px solid var(--rule);
+  border-radius:4px;
+  background:var(--page);
+  color:var(--ink2);
+  cursor:pointer;
+  transition:all .15s;
+  margin-top:2rem;
+}
+
+.add-note-btn:hover{background:var(--page3);color:var(--ink)}
+
+.add-form{
+  display:none;
+  background:var(--page2);
+  border:1px solid var(--rule);
+  border-radius:6px;
+  padding:1.25rem;
+  margin-top:1rem;
+}
+
+.add-form.open{display:block}
+
+.add-form label{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink3);
+  display:block;
+  margin-bottom:.3rem;
+}
+
+.add-form input,.add-form textarea,.add-form select{
+  width:100%;
+  font-family:var(--serif);
+  font-size:14px;
+  padding:8px 10px;
+  border:1px solid var(--rule);
+  border-radius:4px;
+  background:var(--page);
+  color:var(--ink);
+  outline:none;
+  margin-bottom:.85rem;
+  transition:border-color .15s;
+}
+
+.add-form input:focus,.add-form textarea:focus{border-color:#a8a29e}
+.add-form textarea{resize:vertical;min-height:80px;line-height:1.6}
+
+.add-form .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.add-form .btns{display:flex;gap:8px}
+
+.add-form button{
+  font-family:var(--mono);
+  font-size:11px;
+  padding:7px 14px;
+  border-radius:4px;
+  cursor:pointer;
+  border:1px solid var(--rule);
+  background:var(--page);
+  color:var(--ink);
+  transition:all .15s;
+}
+
+.add-form button.save{
+  background:var(--accent);
+  color:#fff;
+  border-color:var(--accent);
+}
+
+.add-form button.save:hover{background:#9a3412}
+
+.user-entry{
+  border-left:3px solid var(--page3);
+  padding-left:1rem;
+  margin-top:1.5rem;
+}
+
+.user-entry-title{
+  font-size:16px;
+  font-weight:500;
+  margin-bottom:.4rem;
+}
+
+.user-entry-body{
+  font-size:14px;
+  color:var(--ink2);
+  line-height:1.8;
+}
+
+.user-entry-tag{
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--ink3);
+  margin-bottom:.4rem;
+}
+
+/* save bar */
+.save-bar{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  background:var(--page);
+  border-top:1px solid var(--rule);
+  padding:.75rem 1.5rem;
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  z-index:100;
+}
+
+.save-bar button{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.05em;
+  padding:8px 18px;
+  border-radius:4px;
+  cursor:pointer;
+  border:1px solid var(--rule);
+  background:var(--page2);
+  color:var(--ink);
+  transition:all .15s;
+}
+
+.save-bar button.primary{
+  background:var(--accent);
+  color:#fff;
+  border-color:var(--accent);
+}
+
+.save-bar button.primary:hover{background:#9a3412}
+
+.save-bar button:hover{background:var(--page3)}
+</style>
+</head>
+<body>
+
+<div class="spine"></div>
+
+<div class="page">
+
+<header class="notebook-header entry">
+  <div class="notebook-label">Personal notebook · NLP course</div>
+  <h1 class="notebook-title">Things I actually <em>understood</em></h1>
+  <div class="notebook-sub">written in plain language · add your own notes below</div>
+</header>
+
+<nav class="toc entry">
+  <div class="toc-title">Contents</div>
+  <ul class="toc-list" id="toc"></ul>
+</nav>
+
+<div id="entries">
+
+<!-- ENTRY 1 -->
+<article class="entry" id="e1" data-title="What is a token?">
+  <div class="entry-header">
+    <span class="entry-num">01</span>
+    <h2 class="entry-title">What is a token?</h2>
+    <span class="entry-tag">preprocessing</span>
+  </div>
+  <div class="entry-body">
+    <p>A token is just <em>one unit of text</em> — usually a word, but punctuation counts too. When you split a sentence into tokens, you're cutting it into the smallest pieces the model will work with.</p>
+    <p>The tricky part: punctuation is <em>separated</em> from the word next to it and treated as its own token.</p>
+  </div>
+  <div class="analogy">
+    <strong>Think of it like</strong>
+    Cutting a sentence into Scrabble tiles. "spicy , tomato-based" becomes three tiles: <span class="tok tok-ctx">spicy</span> <span class="tok tok-ctx">,</span> <span class="tok tok-ctx">tomato-based</span>
+  </div>
+  <div class="keyidea">
+    <strong>Key rule</strong>
+    "stock." (with period attached) and "stock" + "." are different tokens. Always check what your tokenizer does at sentence boundaries — that's where vocabulary counts go wrong.
+  </div>
+</article>
+
+<!-- ENTRY 2 -->
+<article class="entry" id="e2" data-title="Vocabulary vs token count">
+  <div class="entry-header">
+    <span class="entry-num">02</span>
+    <h2 class="entry-title">Vocabulary vs token count</h2>
+    <span class="entry-tag">preprocessing</span>
+  </div>
+  <div class="entry-body">
+    <p>Two different numbers people confuse:</p>
+    <p><strong>Token count (N)</strong> — how many tokens are in the text total, counting repeats. "rice" appears twice → counted twice.</p>
+    <p><strong>Vocabulary size (V)</strong> — how many <em>unique</em> tokens exist. "rice" appears twice but only counts once in the vocabulary.</p>
+  </div>
+  <div class="formula">
+    <span class="formula-label">example</span>
+    48 total tokens — 3 repeated words (<span class="tok tok-cnt">rice ×2</span> <span class="tok tok-cnt">, ×9</span> <span class="tok tok-cnt">and ×2</span>) → <strong>V = 38 unique</strong>
+  </div>
+  <div class="keyidea">
+    <strong>Key rule</strong>
+    V is always ≤ N. The bigger the text, the more V grows — but it grows slower and slower as the same words keep repeating.
+  </div>
+</article>
+
+<!-- ENTRY 3 -->
+<article class="entry" id="e3" data-title="The Counter — tally marks in code">
+  <div class="entry-header">
+    <span class="entry-num">03</span>
+    <h2 class="entry-title">The Counter — tally marks in code</h2>
+    <span class="entry-tag">n-grams</span>
+  </div>
+  <div class="entry-body">
+    <p>The Counter answers one question: <em>"after seeing this context, what word came next, and how many times?"</em></p>
+    <p>Every time you read a sequence of words, you add a tally mark. That's it. The Counter is just a dictionary that makes this easy.</p>
+  </div>
+  <div class="codeblock">
+<span class="c"># reading "Table Mountn is beautiful"</span>
+ngram_counts[<span class="s">"Table Mountn"</span>][<span class="s">"is"</span>] += <span class="num">1</span>
+ngram_counts[<span class="s">"Mountn is"</span>][<span class="s">"beautiful"</span>] += <span class="num">1</span>
+
+<span class="c"># reading "Table Mountn is tall"</span>
+ngram_counts[<span class="s">"Table Mountn"</span>][<span class="s">"is"</span>] += <span class="num">1</span>  <span class="c"># same → count goes to 2</span>
+ngram_counts[<span class="s">"Mountn is"</span>][<span class="s">"tall"</span>] += <span class="num">1</span>
+  </div>
+  <div class="analogy">
+    <strong>Think of it like</strong>
+    A waiter writing tally marks on a notepad: context = the dish ordered before, next token = what drink was ordered after. After 100 customers you can see the pattern.
+  </div>
+  <div class="keyidea">
+    <strong>Result</strong>
+    <span class="tok tok-ctx">"Mountn is"</span> → <span class="tok tok-cnt">beautiful: 1</span> <span class="tok tok-cnt">tall: 1</span> &nbsp;|&nbsp; <span class="tok tok-ctx">"Table Mountn"</span> → <span class="tok tok-cnt">is: 2</span>
+  </div>
+</article>
+
+<!-- ENTRY 4 -->
+<article class="entry" id="e4" data-title="From counts to probabilities">
+  <div class="entry-header">
+    <span class="entry-num">04</span>
+    <h2 class="entry-title">From counts to probabilities</h2>
+    <span class="entry-tag">probability</span>
+  </div>
+  <div class="entry-body">
+    <p>Once you have the tallies, you want to ask: <em>"out of all the times I saw this context, how often did each word follow?"</em> That's a probability.</p>
+    <p>The only operation: divide each count by the total for that context.</p>
+  </div>
+  <div class="formula">
+    <span class="formula-label">formula</span>
+    P(next | context) = count(context → next) ÷ total counts for context
+  </div>
+  <div class="entry-body">
+    <p>For <span class="tok tok-ctx">"Mountn is"</span> — total = 1 + 1 = 2:</p>
+  </div>
+  <div class="formula">
+    P(<span class="tok tok-nxt">beautiful</span> | "Mountn is") = 1 ÷ 2 = <strong>0.5</strong>
+  </div>
+  <div class="formula">
+    P(<span class="tok tok-nxt">tall</span> | "Mountn is") = 1 ÷ 2 = <strong>0.5</strong>
+  </div>
+  <div class="keyidea">
+    <strong>Why they always sum to 1</strong>
+    You're dividing every count by the same total. It's like asking "what share does each word get?" — shares always add up to 100%.
+  </div>
+</article>
+
+<!-- ENTRY 5 -->
+<article class="entry" id="e5" data-title="Sliding window — how trigrams are made">
+  <div class="entry-header">
+    <span class="entry-num">05</span>
+    <h2 class="entry-title">Sliding window — how trigrams are made</h2>
+    <span class="entry-tag">n-grams</span>
+  </div>
+  <div class="entry-body">
+    <p>A trigram is just 3 consecutive tokens. To find all of them, you slide a window of size 3 across the token list, one step at a time.</p>
+  </div>
+  <div class="entry-body" style="font-family:var(--mono);font-size:12px">
+    <div class="window-row">
+      <span style="font-size:10px;color:var(--ink3);min-width:50px">pos 1</span>
+      <span class="w-tok w-hi">jollof</span><span class="w-tok w-hi">rice</span><span class="w-tok w-hi">is</span>
+      <span class="w-tok w-lo">a</span><span class="w-tok w-lo">beloved</span><span class="w-tok w-lo">...</span>
+    </div>
+    <div class="window-row">
+      <span style="font-size:10px;color:var(--ink3);min-width:50px">pos 2</span>
+      <span class="w-tok w-lo">jollof</span><span class="w-tok w-hi">rice</span><span class="w-tok w-hi">is</span><span class="w-tok w-hi">a</span>
+      <span class="w-tok w-lo">beloved</span><span class="w-tok w-lo">...</span>
+    </div>
+    <div class="window-row">
+      <span style="font-size:10px;color:var(--ink3);min-width:50px">pos 3</span>
+      <span class="w-tok w-lo">jollof</span><span class="w-tok w-lo">rice</span><span class="w-tok w-hi">is</span><span class="w-tok w-hi">a</span><span class="w-tok w-hi">beloved</span>
+      <span class="w-tok w-lo">...</span>
+    </div>
+  </div>
+  <div class="formula">
+    <span class="formula-label">formula</span>
+    number of trigrams = N − (n − 1) = 48 − 2 = <strong>46</strong>
+  </div>
+  <div class="keyidea">
+    <strong>Why N − 2?</strong>
+    The last window starts at position 46 (tokens 46, 47, 48). You can't start a trigram at position 47 or 48 — you'd run out of tokens.
+  </div>
+</article>
+
+<!-- ENTRY 6 -->
+<article class="entry" id="e6" data-title="Zero-count trigrams and the V³ idea">
+  <div class="entry-header">
+    <span class="entry-num">06</span>
+    <h2 class="entry-title">Zero-count trigrams and the V³ idea</h2>
+    <span class="entry-tag">probability</span>
+  </div>
+  <div class="entry-body">
+    <p>The model can only see trigrams that actually appeared in training. But in theory, <em>any</em> combination of 3 vocabulary words is a valid trigram — even if it never showed up.</p>
+    <p>How many possible trigrams are there? Each of the 3 slots can hold any of the V words independently:</p>
+  </div>
+  <div class="slots">
+    <div class="slot"><span class="slot-n">38</span>choices</div>
+    <span class="slot-x">×</span>
+    <div class="slot"><span class="slot-n">38</span>choices</div>
+    <span class="slot-x">×</span>
+    <div class="slot"><span class="slot-n">38</span>choices</div>
+    <span class="slot-eq">=</span>
+    <div class="slot result"><span class="slot-n">54,872</span>possible</div>
+  </div>
+  <div class="entry-body">
+    <p>We observed 46 unique trigrams. Everything else has count zero:</p>
+  </div>
+  <div class="formula">
+    <span class="formula-label">result</span>
+    54,872 − 46 = <strong>54,826 zero-count trigrams</strong>
+  </div>
+  <div class="keyidea">
+    <strong>Why this matters</strong>
+    A model that assigns probability 0 to unseen trigrams is dangerously fragile — one new sentence breaks it. That's why smoothing techniques exist: they redistribute a little probability to all those zeros.
+  </div>
+</article>
+
+</div><!-- end #entries -->
+
+<!-- user notes section -->
+<div style="margin-top:3rem;padding-top:2rem;border-top:1px solid var(--rule)">
+  <div class="notebook-label" style="margin-bottom:1rem">Your notes</div>
+  <div id="user-notes"></div>
+  <button class="add-note-btn" onclick="toggleForm()">+ Add a note</button>
+  <div class="add-form" id="add-form">
+    <div class="row">
+      <div>
+        <label>Title</label>
+        <input type="text" id="f-title" placeholder="e.g. My confusion about V³">
+      </div>
+      <div>
+        <label>Topic</label>
+        <input type="text" id="f-tag" placeholder="e.g. probability">
+      </div>
+    </div>
+    <label>Note (in your own words)</label>
+    <textarea id="f-body" placeholder="Write whatever clicks for you — an analogy, a question, an example..."></textarea>
+    <div class="btns">
+      <button class="save" onclick="saveNote()">Save note</button>
+      <button onclick="toggleForm()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end .page -->
+
+<div class="save-bar">
+  <button onclick="saveFile()" class="primary">Save as HTML</button>
+  <button onclick="exportMD()">Export markdown</button>
+</div>
+
+<script>
+let userNotes = [];
+
+function buildTOC(){
+  const toc = document.getElementById('toc');
+  document.querySelectorAll('#entries article').forEach((el,i)=>{
+    const li = document.createElement('li');
+    li.innerHTML = `<a href="#${el.id}">${el.dataset.title}</a><span class="toc-num">0${i+1}</span>`;
+    toc.appendChild(li);
+  });
+}
+
+function renderUserNotes(){
+  const el = document.getElementById('user-notes');
+  if(!userNotes.length){el.innerHTML='';return;}
+  el.innerHTML = userNotes.map((n,i)=>`
+    <div class="user-entry">
+      <div class="user-entry-tag">${n.tag} · ${n.date}</div>
+      <div class="user-entry-title">${n.title}</div>
+      <div class="user-entry-body">${n.body.replace(/\n/g,'<br>')}</div>
+    </div>
+  `).join('');
+}
+
+function toggleForm(){
+  document.getElementById('add-form').classList.toggle('open');
+}
+
+function saveNote(){
+  const title = document.getElementById('f-title').value.trim();
+  const body  = document.getElementById('f-body').value.trim();
+  if(!title||!body) return;
+  userNotes.push({
+    title,
+    tag: document.getElementById('f-tag').value.trim()||'general',
+    body,
+    date: new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
+  });
+  document.getElementById('f-title').value='';
+  document.getElementById('f-tag').value='';
+  document.getElementById('f-body').value='';
+  document.getElementById('add-form').classList.remove('open');
+  renderUserNotes();
+}
+
+function saveFile(){
+  const dataTag = `<script id="__saved__">userNotes=${JSON.stringify(userNotes)}<\/script>`;
+  let html = document.documentElement.outerHTML;
+  html = html.replace(/<script id="__saved__">[\s\S]*?<\/script>/,'');
+  html = html.replace('</body>', dataTag+'\n</body>');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download = 'nlp_notebook.html';
+  a.click();
+}
+
+function exportMD(){
+  const entries = [...document.querySelectorAll('#entries article')].map(el=>{
+    const title = el.dataset.title;
+    const tag   = el.querySelector('.entry-tag').textContent;
+    const body  = [...el.querySelectorAll('.entry-body p')].map(p=>p.innerText).join('\n\n');
+    const key   = el.querySelector('.keyidea') ? el.querySelector('.keyidea').innerText.replace('KEY RULE','').replace('KEY IDEA','').replace('RESULT','').replace('WHY THEY ALWAYS SUM TO 1','').replace('WHY N − 2?','').replace('WHY THIS MATTERS','').trim() : '';
+    return `## ${title}\n_${tag}_\n\n${body}${key?'\n\n> '+key:''}`;
+  });
+
+  const userSection = userNotes.length
+    ? '\n\n---\n\n## My notes\n\n' + userNotes.map(n=>`### ${n.title}\n_${n.tag}_\n\n${n.body}`).join('\n\n')
+    : '';
+
+  const md = `# NLP Notebook\n\n${entries.join('\n\n---\n\n')}${userSection}`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([md],{type:'text/markdown'}));
+  a.download = 'nlp_notebook.md';
+  a.click();
+}
+
+(function init(){
+  const saved = document.getElementById('__saved__');
+  if(saved) eval(saved.textContent);
+  buildTOC();
+  renderUserNotes();
+})();
+</script>
+<script id="__saved__">userNotes=[]</script>
+</body>
+</html>
